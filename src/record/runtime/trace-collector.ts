@@ -5,7 +5,7 @@
  * and returns the accumulated steps array after execution.
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, functional/immutable-data, @typescript-eslint/no-base-to-string */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, functional/immutable-data, functional/prefer-readonly-type, @typescript-eslint/no-base-to-string */
 
 import type { MetaConfig } from '@study-lenses/tracing';
 import { LimitExceededError } from '@study-lenses/tracing';
@@ -53,9 +53,8 @@ function pushStep(
 }
 
 function uninstallBuiltins(): void {
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
   delete Sk.builtins['__t__'];
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+
   delete Sk.builtins['__r__'];
 }
 
@@ -67,10 +66,8 @@ function createTraceCollector(meta: MetaConfig): {
   const steps: MutableStep[] = [];
   const stepCount = { value: 0 };
 
-  function traceBuiltin(...pyArguments: unknown[]): unknown {
-    const remapped = pyArguments.map(
-      (argument) => Sk.ffi.remapToJs(argument) as JSONValue,
-    );
+  function traceBuiltin(...pyArguments: readonly unknown[]): unknown {
+    const remapped = pyArguments.map((argument) => Sk.ffi.remapToJs(argument) as JSONValue);
     const category = String(remapped[0] ?? '');
     const event = String(remapped[1] ?? '');
     const line = typeof remapped[4] === 'number' ? remapped[4] : 1;
@@ -100,10 +97,7 @@ function createTraceCollector(meta: MetaConfig): {
     const line = Number(Sk.ffi.remapToJs(pyLine) as number) || 1;
     const column = Number(Sk.ffi.remapToJs(pyColumn) as number) || 0;
 
-    pushStep(
-      steps, meta, stepCount,
-      'binding', 'read', { name, value }, line, column,
-    );
+    pushStep(steps, meta, stepCount, 'binding', 'read', { name, value }, line, column);
 
     return pyValue;
   }

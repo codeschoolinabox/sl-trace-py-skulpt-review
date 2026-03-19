@@ -17,10 +17,12 @@ import astHelpers from './ast-helpers.js';
 type ErrorHandlingConfig = TracerOptions['errorHandling'];
 
 function instrumentErrorHandling(ast: any, config: ErrorHandlingConfig): void {
+  if (!Array.isArray(ast.body)) return;
   instrumentBody(ast.body, config);
 }
 
-function instrumentBody(body: any[], config: ErrorHandlingConfig): void {
+function instrumentBody(body: any[] | null | undefined, config: ErrorHandlingConfig): void {
+  if (!body) return;
   const newBody: any[] = [];
 
   for (const statement of body) {
@@ -42,48 +44,59 @@ function instrumentBody(body: any[], config: ErrorHandlingConfig): void {
 
 function handleTry(tryNode: any, config: ErrorHandlingConfig): void {
   if (config.try) {
-    tryNode.body.unshift(makeErrorTraceCall('try', 'try', tryNode));
+    const body = tryNode.body as unknown[] | null | undefined;
+    if (body) {
+      body.unshift(makeErrorTraceCall('try', 'try', tryNode) as unknown);
+    }
   }
 
   if (config.except) {
     for (const handler of tryNode.handlers ?? []) {
       const errorType = extractExceptType(handler);
-      handler.body.unshift(
-        astHelpers.makeTraceCall(
-          'error', 'except',
-          [
-            astHelpers.makeString(errorType, handler.lineno, handler.col_offset),
-            astHelpers.makeString(errorType, handler.lineno, handler.col_offset),
-            astHelpers.makeNumber(handler.lineno, handler.lineno, handler.col_offset),
-            astHelpers.makeNumber(handler.col_offset, handler.lineno, handler.col_offset),
-          ],
-          handler.lineno, handler.col_offset,
-        ),
-      );
+      const handlerBody = handler.body as unknown[] | null | undefined;
+      if (handlerBody) {
+        handlerBody.unshift(
+          astHelpers.makeTraceCall(
+            'error',
+            'except',
+            [
+              astHelpers.makeString(errorType, handler.lineno, handler.col_offset),
+              astHelpers.makeString(errorType, handler.lineno, handler.col_offset),
+              astHelpers.makeNumber(handler.lineno, handler.lineno, handler.col_offset),
+              astHelpers.makeNumber(handler.col_offset, handler.lineno, handler.col_offset),
+            ],
+            handler.lineno,
+            handler.col_offset,
+          ) as unknown,
+        );
+      }
     }
   }
 
   if (config.finally && tryNode.finalbody && tryNode.finalbody.length > 0) {
-    tryNode.finalbody.unshift(makeErrorTraceCall('finally', 'finally', tryNode));
+    const finalbody = tryNode.finalbody as unknown[];
+    finalbody.unshift(makeErrorTraceCall('finally', 'finally', tryNode) as unknown);
   }
 }
 
 function makeErrorTraceCall(event: string, kind: string, node: any): any {
   return astHelpers.makeTraceCall(
-    'error', event,
+    'error',
+    event,
     [
       astHelpers.makeString(kind, node.lineno, node.col_offset),
       astHelpers.makeString(kind, node.lineno, node.col_offset),
       astHelpers.makeNumber(node.lineno, node.lineno, node.col_offset),
       astHelpers.makeNumber(node.col_offset, node.lineno, node.col_offset),
     ],
-    node.lineno, node.col_offset,
+    node.lineno,
+    node.col_offset,
   );
 }
 
 function extractExceptType(handler: any): string {
   if (handler.type && handler.type instanceof Sk.astnodes.Name) {
-    return handler.type.id?.v ?? String(handler.type.id);
+    return String(handler.type.id?.v ?? handler.type.id);
   }
   return 'BaseException';
 }

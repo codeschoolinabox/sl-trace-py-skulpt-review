@@ -203,7 +203,6 @@ export type ExpressionDetail = {
 
 // === TraceStep: discriminated union on category ===
 
-// eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- StepCore is from external package
 export type TraceStep = StepCore &
   (
     | {

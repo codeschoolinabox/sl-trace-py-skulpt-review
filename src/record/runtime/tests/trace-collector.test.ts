@@ -6,7 +6,6 @@
 
 import { createRequire } from 'node:module';
 
-import { LimitExceededError } from '@study-lenses/tracing';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import createTraceCollector from '../trace-collector.js';
@@ -27,9 +26,9 @@ function makeMetaConfig(maxSteps: number | null = null) {
 describe('createTraceCollector', () => {
   afterEach(() => {
     // Clean up builtins in case a test leaves them installed
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+
     delete Sk.builtins['__t__'];
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+
     delete Sk.builtins['__r__'];
   });
 
@@ -78,7 +77,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -97,7 +98,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -117,7 +120,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -138,13 +143,16 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
       await Sk.misceval.asyncToPromise(() =>
         Sk.importMainWithBody(
-          '<test>', false,
+          '<test>',
+          false,
           '__t__("binding", "assign", "x", 1, 1, 0)\n__t__("binding", "assign", "y", 2, 2, 0)',
           true,
         ),
@@ -162,7 +170,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -174,8 +184,9 @@ describe('createTraceCollector', () => {
 
       const step = collector.getSteps()[0];
       expect(step).toHaveProperty('loc');
-      expect((step as { loc: { start: { line: number; column: number } } }).loc.start.line).toBe(3);
-      expect((step as { loc: { start: { line: number; column: number } } }).loc.start.column).toBe(7);
+      const { loc } = step as { loc: { start: { line: number; column: number } } };
+      expect(loc.start.line).toBe(3);
+      expect(loc.start.column).toBe(7);
     });
   });
 
@@ -185,7 +196,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -206,7 +219,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -214,7 +229,8 @@ describe('createTraceCollector', () => {
       // y should equal x (5) because __r__ returns its second argument
       await Sk.misceval.asyncToPromise(() =>
         Sk.importMainWithBody(
-          '<test>', false,
+          '<test>',
+          false,
           'x = 5\ny = __r__("x", x, 2, 0)\n__t__("binding", "assign", "y", y, 3, 0)',
           true,
         ),
@@ -224,9 +240,7 @@ describe('createTraceCollector', () => {
 
       const steps = collector.getSteps();
       // Step 1: read of x, Step 2: trace of y assignment
-      const assignStep = steps.find(
-        (s) => (s as { event: string }).event === 'assign',
-      );
+      const assignStep = steps.find((s) => (s as { event: string }).event === 'assign');
       expect(assignStep).toBeDefined();
       expect((assignStep as { detail: Record<string, unknown> }).detail).toHaveProperty('value', 5);
     });
@@ -238,7 +252,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -250,9 +266,7 @@ describe('createTraceCollector', () => {
 
       let caughtError: unknown = null;
       try {
-        await Sk.misceval.asyncToPromise(() =>
-          Sk.importMainWithBody('<test>', false, code, true),
-        );
+        await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<test>', false, code, true));
       } catch (error: unknown) {
         caughtError = error;
       }
@@ -270,7 +284,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 
@@ -279,9 +295,7 @@ describe('createTraceCollector', () => {
         '__t__("binding", "assign", "b", 2, 2, 0)',
       ].join('\n');
 
-      await Sk.misceval.asyncToPromise(() =>
-        Sk.importMainWithBody('<test>', false, code, true),
-      );
+      await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<test>', false, code, true));
 
       collector.uninstall();
 
@@ -293,7 +307,9 @@ describe('createTraceCollector', () => {
       collector.install();
 
       Sk.configure({
-        output() { /* discard */ },
+        output() {
+          /* discard */
+        },
         __future__: Sk.python3,
       });
 

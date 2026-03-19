@@ -19,10 +19,12 @@ import astHelpers from './ast-helpers.js';
 type ControlFlowConfig = TracerOptions['controlFlow'];
 
 function instrumentControlFlow(ast: any, config: ControlFlowConfig): void {
+  if (!Array.isArray(ast.body)) return;
   instrumentBody(ast.body, config);
 }
 
-function instrumentBody(body: any[], config: ControlFlowConfig): void {
+function instrumentBody(body: any[] | null | undefined, config: ControlFlowConfig): void {
+  if (!body) return;
   const newBody: any[] = [];
 
   for (const statement of body) {
@@ -72,7 +74,7 @@ function injectElseBranch(statement: any, config: ControlFlowConfig): void {
   if (!statement.orelse || statement.orelse.length === 0) return;
 
   // If the orelse is another If (elif), it will be handled by recursion
-  const firstOrelse = statement.orelse[0];
+  const firstOrelse = statement.orelse[0] as unknown;
   if (firstOrelse instanceof Sk.astnodes.If) return;
 
   statement.orelse.unshift(makeBranchTraceCall('else', statement));
@@ -110,26 +112,30 @@ function handleForLoop(statement: any, newBody: any[], config: ControlFlowConfig
 
 function makeKindTraceCall(event: string, kind: string, node: any): any {
   return astHelpers.makeTraceCall(
-    'controlFlow', event,
+    'controlFlow',
+    event,
     [
       astHelpers.makeString(kind, node.lineno, node.col_offset),
       astHelpers.makeNumber(node.lineno, node.lineno, node.col_offset),
       astHelpers.makeNumber(node.col_offset, node.lineno, node.col_offset),
     ],
-    node.lineno, node.col_offset,
+    node.lineno,
+    node.col_offset,
   );
 }
 
 function makeBranchTraceCall(branchLabel: string, node: any): any {
   return astHelpers.makeTraceCall(
-    'controlFlow', 'branch',
+    'controlFlow',
+    'branch',
     [
       astHelpers.makeString('conditional', node.lineno, node.col_offset),
       astHelpers.makeString(branchLabel, node.lineno, node.col_offset),
       astHelpers.makeNumber(node.lineno, node.lineno, node.col_offset),
       astHelpers.makeNumber(node.col_offset, node.lineno, node.col_offset),
     ],
-    node.lineno, node.col_offset,
+    node.lineno,
+    node.col_offset,
   );
 }
 

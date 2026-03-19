@@ -95,9 +95,9 @@ describe('astHelpers', () => {
     });
 
     it('passes arguments to the Call node', () => {
-      const arg1 = astHelpers.makeString('binding', 1, 0);
-      const arg2 = astHelpers.makeString('assign', 1, 0);
-      const node = astHelpers.makeCall('__t__', [arg1, arg2], 1, 0);
+      const argument1 = astHelpers.makeString('binding', 1, 0);
+      const argument2 = astHelpers.makeString('assign', 1, 0);
+      const node = astHelpers.makeCall('__t__', [argument1, argument2], 1, 0);
       expect(node.args).toHaveLength(2);
     });
 
@@ -132,17 +132,17 @@ describe('astHelpers', () => {
 
     it('passes category and event as first two string args', () => {
       const node = astHelpers.makeTraceCall('binding', 'assign', [], 1, 0);
-      const callArgs = node.value.args;
-      expect(callArgs[0]).toBeInstanceOf(Sk.astnodes.Str);
-      expect(callArgs[1]).toBeInstanceOf(Sk.astnodes.Str);
+      const callArguments = node.value.args;
+      expect(callArguments[0]).toBeInstanceOf(Sk.astnodes.Str);
+      expect(callArguments[1]).toBeInstanceOf(Sk.astnodes.Str);
     });
 
     it('appends extra arguments after category and event', () => {
       const extra = [astHelpers.makeString('x', 1, 0), astHelpers.makeNumber(5, 1, 0)];
       const node = astHelpers.makeTraceCall('binding', 'assign', extra, 1, 0);
-      const callArgs = node.value.args;
+      const callArguments = node.value.args;
       // category + event + 2 extra = 4
-      expect(callArgs).toHaveLength(4);
+      expect(callArguments).toHaveLength(4);
     });
   });
 

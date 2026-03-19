@@ -4,14 +4,11 @@
  * Requires Skulpt loaded globally (Sk).
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any */
-
 import { createRequire } from 'node:module';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { TracerOptions } from '../../types.js';
-
 import instrumentAst from '../index.js';
 
 const require = createRequire(import.meta.url);
@@ -21,7 +18,7 @@ beforeAll(() => {
   Sk.configure({ __future__: Sk.python3 });
 });
 
-function parseToAst(code: string): any {
+function parseToAst(code: string): SkulptAST {
   const cst = Sk.parse('<test>', code);
   return Sk.astFromParse(cst.cst, '<test>', cst.flags);
 }
@@ -30,28 +27,49 @@ function makeOptions(overrides: Partial<TracerOptions> = {}): TracerOptions {
   const defaults: TracerOptions = {
     bindings: {
       kind: {
-        assignment: false, augmented: false, annotation: false,
-        unpacking: false, global: false, nonlocal: false, walrus: false,
+        assignment: false,
+        augmented: false,
+        annotation: false,
+        unpacking: false,
+        global: false,
+        nonlocal: false,
+        walrus: false,
       },
       events: { create: false, assign: false, read: false, delete: false },
       filter: [],
     },
     functions: {
       kind: {
-        function: false, lambda: false, method: false, classmethod: false,
-        staticmethod: false, builtin: false, generator: false,
-        asyncFunction: false, asyncGenerator: false,
+        function: false,
+        lambda: false,
+        method: false,
+        classmethod: false,
+        staticmethod: false,
+        builtin: false,
+        generator: false,
+        asyncFunction: false,
+        asyncGenerator: false,
       },
       events: {
-        definition: false, call: false, arguments: false, return: false,
-        yield: false, yieldFrom: false, await: false,
+        definition: false,
+        call: false,
+        arguments: false,
+        return: false,
+        yield: false,
+        yieldFrom: false,
+        await: false,
       },
       filter: [],
     },
     controlFlow: {
       kind: {
-        conditional: false, whileLoop: false, forLoop: false,
-        comprehension: false, match: false, assert: false, pass: false,
+        conditional: false,
+        whileLoop: false,
+        forLoop: false,
+        comprehension: false,
+        match: false,
+        assert: false,
+        pass: false,
         withStatement: false,
       },
       events: { test: false, branch: false, iteration: false, jump: false },
@@ -60,11 +78,40 @@ function makeOptions(overrides: Partial<TracerOptions> = {}): TracerOptions {
       kind: { module: false, function: false, class: false, comprehension: false },
       events: { enter: false, exit: false },
     },
-    errorHandling: { raise: false, try: false, except: false, finally: false, callstack: false },
-    classes: { definition: false, inheritance: false, instantiation: false, decorator: false, methodResolution: false },
-    operators: { arithmetic: false, comparison: false, logical: false, bitwise: false, unary: false },
-    dataStructures: { literals: false, comprehensions: false, slicing: false, indexing: false, mutation: false },
-    properties: { access: false, assign: false, delete: false, descriptors: false },
+    errorHandling: {
+      raise: false,
+      try: false,
+      except: false,
+      finally: false,
+      callstack: false,
+    },
+    classes: {
+      definition: false,
+      inheritance: false,
+      instantiation: false,
+      decorator: false,
+      methodResolution: false,
+    },
+    operators: {
+      arithmetic: false,
+      comparison: false,
+      logical: false,
+      bitwise: false,
+      unary: false,
+    },
+    dataStructures: {
+      literals: false,
+      comprehensions: false,
+      slicing: false,
+      indexing: false,
+      mutation: false,
+    },
+    properties: {
+      access: false,
+      assign: false,
+      delete: false,
+      descriptors: false,
+    },
     imports: { import: false, fromImport: false, importAs: false },
     expressions: { ternary: false, fstring: false, stringOps: false },
   };
@@ -78,8 +125,13 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         bindings: {
           kind: {
-            assignment: true, augmented: false, annotation: false,
-            unpacking: false, global: false, nonlocal: false, walrus: false,
+            assignment: true,
+            augmented: false,
+            annotation: false,
+            unpacking: false,
+            global: false,
+            nonlocal: false,
+            walrus: false,
           },
           events: { create: false, assign: true, read: false, delete: false },
           filter: [],
@@ -95,8 +147,13 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         bindings: {
           kind: {
-            assignment: false, augmented: false, annotation: false,
-            unpacking: false, global: false, nonlocal: false, walrus: false,
+            assignment: false,
+            augmented: false,
+            annotation: false,
+            unpacking: false,
+            global: false,
+            nonlocal: false,
+            walrus: false,
           },
           events: { create: false, assign: true, read: false, delete: false },
           filter: [],
@@ -112,8 +169,13 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         bindings: {
           kind: {
-            assignment: true, augmented: false, annotation: false,
-            unpacking: false, global: false, nonlocal: false, walrus: false,
+            assignment: true,
+            augmented: false,
+            annotation: false,
+            unpacking: false,
+            global: false,
+            nonlocal: false,
+            walrus: false,
           },
           events: { create: false, assign: false, read: false, delete: false },
           filter: [],
@@ -130,13 +192,24 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         functions: {
           kind: {
-            function: true, lambda: false, method: false, classmethod: false,
-            staticmethod: false, builtin: false, generator: false,
-            asyncFunction: false, asyncGenerator: false,
+            function: true,
+            lambda: false,
+            method: false,
+            classmethod: false,
+            staticmethod: false,
+            builtin: false,
+            generator: false,
+            asyncFunction: false,
+            asyncGenerator: false,
           },
           events: {
-            definition: true, call: false, arguments: false, return: false,
-            yield: false, yieldFrom: false, await: false,
+            definition: true,
+            call: false,
+            arguments: false,
+            return: false,
+            yield: false,
+            yieldFrom: false,
+            await: false,
           },
           filter: [],
         },
@@ -151,13 +224,24 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         functions: {
           kind: {
-            function: false, lambda: false, method: false, classmethod: false,
-            staticmethod: false, builtin: false, generator: false,
-            asyncFunction: false, asyncGenerator: false,
+            function: false,
+            lambda: false,
+            method: false,
+            classmethod: false,
+            staticmethod: false,
+            builtin: false,
+            generator: false,
+            asyncFunction: false,
+            asyncGenerator: false,
           },
           events: {
-            definition: true, call: false, arguments: false, return: false,
-            yield: false, yieldFrom: false, await: false,
+            definition: true,
+            call: false,
+            arguments: false,
+            return: false,
+            yield: false,
+            yieldFrom: false,
+            await: false,
           },
           filter: [],
         },
@@ -172,13 +256,24 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         functions: {
           kind: {
-            function: true, lambda: false, method: false, classmethod: false,
-            staticmethod: false, builtin: false, generator: false,
-            asyncFunction: false, asyncGenerator: false,
+            function: true,
+            lambda: false,
+            method: false,
+            classmethod: false,
+            staticmethod: false,
+            builtin: false,
+            generator: false,
+            asyncFunction: false,
+            asyncGenerator: false,
           },
           events: {
-            definition: false, call: false, arguments: false, return: false,
-            yield: false, yieldFrom: false, await: false,
+            definition: false,
+            call: false,
+            arguments: false,
+            return: false,
+            yield: false,
+            yieldFrom: false,
+            await: false,
           },
           filter: [],
         },
@@ -194,8 +289,13 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         controlFlow: {
           kind: {
-            conditional: true, whileLoop: false, forLoop: false,
-            comprehension: false, match: false, assert: false, pass: false,
+            conditional: true,
+            whileLoop: false,
+            forLoop: false,
+            comprehension: false,
+            match: false,
+            assert: false,
+            pass: false,
             withStatement: false,
           },
           events: { test: true, branch: false, iteration: false, jump: false },
@@ -211,8 +311,13 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         controlFlow: {
           kind: {
-            conditional: false, whileLoop: false, forLoop: false,
-            comprehension: false, match: false, assert: false, pass: false,
+            conditional: false,
+            whileLoop: false,
+            forLoop: false,
+            comprehension: false,
+            match: false,
+            assert: false,
+            pass: false,
             withStatement: false,
           },
           events: { test: true, branch: false, iteration: false, jump: false },
@@ -228,8 +333,13 @@ describe('instrumentAst', () => {
       const options = makeOptions({
         controlFlow: {
           kind: {
-            conditional: true, whileLoop: false, forLoop: false,
-            comprehension: false, match: false, assert: false, pass: false,
+            conditional: true,
+            whileLoop: false,
+            forLoop: false,
+            comprehension: false,
+            match: false,
+            assert: false,
+            pass: false,
             withStatement: false,
           },
           events: { test: false, branch: false, iteration: false, jump: false },
@@ -284,7 +394,13 @@ describe('instrumentAst', () => {
       const ast = parseToAst('class Foo:\n    pass\n');
       const originalLength = ast.body.length;
       const options = makeOptions({
-        classes: { definition: true, inheritance: false, instantiation: false, decorator: false, methodResolution: false },
+        classes: {
+          definition: true,
+          inheritance: false,
+          instantiation: false,
+          decorator: false,
+          methodResolution: false,
+        },
       });
       instrumentAst(ast, options);
       expect(ast.body.length).toBeGreaterThan(originalLength);
@@ -296,7 +412,13 @@ describe('instrumentAst', () => {
       const ast = parseToAst('x = 1 + 2\n');
       const originalLength = ast.body.length;
       const options = makeOptions({
-        operators: { arithmetic: true, comparison: false, logical: false, bitwise: false, unary: false },
+        operators: {
+          arithmetic: true,
+          comparison: false,
+          logical: false,
+          bitwise: false,
+          unary: false,
+        },
       });
       instrumentAst(ast, options);
       expect(ast.body.length).toBeGreaterThan(originalLength);

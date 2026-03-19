@@ -14,10 +14,12 @@ import astHelpers from './ast-helpers.js';
 type ExpressionsConfig = TracerOptions['expressions'];
 
 function instrumentExpressions(ast: any, config: ExpressionsConfig): void {
+  if (!Array.isArray(ast.body)) return;
   instrumentBody(ast.body, config);
 }
 
-function instrumentBody(body: any[], config: ExpressionsConfig): void {
+function instrumentBody(body: any[] | null | undefined, config: ExpressionsConfig): void {
+  if (!body) return;
   const newBody: any[] = [];
 
   for (const statement of body) {
@@ -35,8 +37,11 @@ function instrumentBody(body: any[], config: ExpressionsConfig): void {
 }
 
 function collectExpressionTraces(
-  node: any, config: ExpressionsConfig,
-  line: number, column: number, newBody: any[],
+  node: any,
+  config: ExpressionsConfig,
+  line: number,
+  column: number,
+  newBody: any[],
 ): void {
   if (!node) return;
 
@@ -55,8 +60,11 @@ function collectExpressionTraces(
 }
 
 function recurseIntoExpression(
-  node: any, config: ExpressionsConfig,
-  line: number, column: number, newBody: any[],
+  node: any,
+  config: ExpressionsConfig,
+  line: number,
+  column: number,
+  newBody: any[],
 ): void {
   if (node instanceof Sk.astnodes.BinOp) {
     collectExpressionTraces(node.left, config, line, column, newBody);
@@ -74,57 +82,80 @@ function recurseIntoExpression(
   }
 }
 
-function extractExpression(statement: any): any {
-  if (statement instanceof Sk.astnodes.Assign) return statement.value;
-  if (statement instanceof Sk.astnodes.AugAssign) return statement.value;
-  if (statement instanceof Sk.astnodes.Expr) return statement.value;
-  if (statement instanceof Sk.astnodes.Return) return statement.value;
-  return null;
-}
-
 function makeExpressionTrace(kind: string, line: number, column: number): any {
   return astHelpers.makeTraceCall(
-    'expression', 'evaluate',
+    'expression',
+    'evaluate',
     [
       astHelpers.makeString(kind, line, column),
       astHelpers.makeString(kind, line, column),
       astHelpers.makeNumber(line, line, column),
       astHelpers.makeNumber(column, line, column),
     ],
-    line, column,
+    line,
+    column,
   );
 }
 
 function recurseIntoBody(node: any, config: ExpressionsConfig): void {
+  instrumentFunctionAndClassBodies(node, config);
+  instrumentIfBodies(node, config);
+  instrumentForAndWhileBodies(node, config);
+  instrumentTryBodies(node, config);
+  instrumentWithBodies(node, config);
+}
+
+function extractExpression(statement: any): unknown {
+  if (statement instanceof Sk.astnodes.Assign) return statement.value as unknown;
+  if (statement instanceof Sk.astnodes.AugAssign) return statement.value as unknown;
+  if (statement instanceof Sk.astnodes.Expr) return statement.value as unknown;
+  if (statement instanceof Sk.astnodes.Return) return statement.value as unknown;
+  return null;
+}
+
+function instrumentFunctionAndClassBodies(node: any, config: ExpressionsConfig): void {
   if (node instanceof Sk.astnodes.FunctionDef || node instanceof Sk.astnodes.AsyncFunctionDef) {
     instrumentBody(node.body, config);
+    return;
   }
+
   if (node instanceof Sk.astnodes.ClassDef) {
     instrumentBody(node.body, config);
   }
-  if (node instanceof Sk.astnodes.If) {
-    instrumentBody(node.body, config);
-    if (node.orelse) instrumentBody(node.orelse, config);
-  }
+}
+
+function instrumentIfBodies(node: any, config: ExpressionsConfig): void {
+  if (!(node instanceof Sk.astnodes.If)) return;
+  instrumentBody(node.body, config);
+  if (node.orelse) instrumentBody(node.orelse, config);
+}
+
+function instrumentForAndWhileBodies(node: any, config: ExpressionsConfig): void {
   if (node instanceof Sk.astnodes.For || node instanceof Sk.astnodes.AsyncFor) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
+
   if (node instanceof Sk.astnodes.While) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
-  if (node instanceof Sk.astnodes.Try) {
-    instrumentBody(node.body, config);
-    for (const handler of node.handlers ?? []) {
-      instrumentBody(handler.body, config);
-    }
-    if (node.orelse) instrumentBody(node.orelse, config);
-    if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentTryBodies(node: any, config: ExpressionsConfig): void {
+  if (!(node instanceof Sk.astnodes.Try)) return;
+
+  instrumentBody(node.body, config);
+  for (const handler of node.handlers ?? []) {
+    instrumentBody(handler.body, config);
   }
-  if (node instanceof Sk.astnodes.With) {
-    instrumentBody(node.body, config);
-  }
+  if (node.orelse) instrumentBody(node.orelse, config);
+  if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentWithBodies(node: any, config: ExpressionsConfig): void {
+  if (!(node instanceof Sk.astnodes.With)) return;
+  instrumentBody(node.body, config);
 }
 
 function replaceBodyInPlace(body: any[], newBody: any[]): void {

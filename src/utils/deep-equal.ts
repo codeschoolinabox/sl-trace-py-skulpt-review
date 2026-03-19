@@ -57,78 +57,78 @@ function deepEqual(a: unknown, b: unknown, seenA: object[] = [], seenB: object[]
 
   // From here: both are non-null objects with the same typeof
 
-  // Step 5: Date
-  if (a instanceof Date || b instanceof Date) {
-    return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
-  }
+  if (a instanceof Date || b instanceof Date) return isDateEqual(a, b);
+  if (a instanceof RegExp || b instanceof RegExp) return isRegExpEqual(a, b);
 
-  // Step 6: RegExp
-  if (a instanceof RegExp || b instanceof RegExp) {
-    return (
-      a instanceof RegExp && b instanceof RegExp && a.source === b.source && a.flags === b.flags
-    );
-  }
-
-  // From here: only container types that recurse — cycle tracking required
-
-  // Step 7: Cycle detection — if we're already comparing this (a, b) pair
-  // higher in the call stack, the structures are isomorphic at this point.
-  // Return true so non-circular properties determine the overall result.
-  // Steps 1–4 guarantee a is a non-null object; b needs a cast because
-  // TypeScript narrows a via typeof but doesn't transitively narrow b
+  // From here: only container types that recurse — cycle tracking required.
+  const objectA = a;
   const objectB = b as object;
-  if (seenA.some((seen, index) => seen === a && seenB[index] === objectB)) return true;
-  seenA.push(a);
+  if (hasSeenPair(objectA, objectB, seenA, seenB)) return true;
+  seenA.push(objectA);
   seenB.push(objectB);
 
-  // Steps 8–11: container comparisons — if-else chain with single pop point
-  let result: boolean;
+  const result = compareContainers(a, b, seenA, seenB);
 
-  // Step 8: Array
+  seenA.pop();
+  seenB.pop();
+  return result;
+}
+
+function hasSeenPair(objectA: object, objectB: object, seenA: object[], seenB: object[]): boolean {
+  return seenA.some((seen, index) => seen === objectA && seenB[index] === objectB);
+}
+
+function isDateEqual(a: unknown, b: unknown): boolean {
+  return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
+}
+
+function isRegExpEqual(a: unknown, b: unknown): boolean {
+  return a instanceof RegExp && b instanceof RegExp && a.source === b.source && a.flags === b.flags;
+}
+
+function compareContainers(a: unknown, b: unknown, seenA: object[], seenB: object[]): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {
-    result =
+    return (
       Array.isArray(a) &&
       Array.isArray(b) &&
       a.length === b.length &&
-      a.every((item, index) => deepEqual(item, b[index], seenA, seenB));
+      a.every((item, index) => deepEqual(item, b[index], seenA, seenB))
+    );
   }
-  // Step 9: Set (O(n²) — acceptable for config-sized values)
-  else if (a instanceof Set || b instanceof Set) {
-    result =
+
+  if (a instanceof Set || b instanceof Set) {
+    return (
       a instanceof Set &&
       b instanceof Set &&
       a.size === b.size &&
-      [...a].every((itemA) => [...b].some((itemB) => deepEqual(itemA, itemB, seenA, seenB)));
+      [...a].every((itemA) => [...b].some((itemB) => deepEqual(itemA, itemB, seenA, seenB)))
+    );
   }
-  // Step 10: Map
-  else if (a instanceof Map || b instanceof Map) {
-    result =
+
+  if (a instanceof Map || b instanceof Map) {
+    return (
       a instanceof Map &&
       b instanceof Map &&
       a.size === b.size &&
       [...a.entries()].every(
         ([key, value]) => b.has(key) && deepEqual(value, b.get(key), seenA, seenB),
-      );
+      )
+    );
   }
-  // Step 11: Plain objects
-  else if (isPlainObject(a) && isPlainObject(b)) {
+
+  if (isPlainObject(a) && isPlainObject(b)) {
     const keysA = Object.keys(a);
     const keysB = Object.keys(b);
-    result =
+    return (
       keysA.length === keysB.length &&
       keysA.every(
         (key) =>
           Object.prototype.hasOwnProperty.call(b, key) && deepEqual(a[key], b[key], seenA, seenB),
-      );
-  }
-  // Step 12: Unhandled object types (custom class instances, etc.)
-  else {
-    result = false;
+      )
+    );
   }
 
-  seenA.pop();
-  seenB.pop();
-  return result;
+  return false;
 }
 /* eslint-enable functional/immutable-data, functional/prefer-readonly-type */
 

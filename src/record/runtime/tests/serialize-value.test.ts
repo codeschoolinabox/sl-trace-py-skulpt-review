@@ -47,26 +47,26 @@ describe('serializeValue', () => {
     });
 
     it('serializes NaN as string', () => {
-      const pyFloat = new Sk.builtin.float_(NaN);
+      const pyFloat = new Sk.builtin.float_(Number.NaN);
       expect(serializeValue(pyFloat)).toBe('NaN');
     });
   });
 
   describe('strings', () => {
     it('serializes a short string', () => {
-      const pyStr = new Sk.builtin.str('hello');
-      expect(serializeValue(pyStr)).toBe('hello');
+      const pyString = new Sk.builtin.str('hello');
+      expect(serializeValue(pyString)).toBe('hello');
     });
 
     it('serializes an empty string', () => {
-      const pyStr = new Sk.builtin.str('');
-      expect(serializeValue(pyStr)).toBe('');
+      const pyString = new Sk.builtin.str('');
+      expect(serializeValue(pyString)).toBe('');
     });
 
     it('truncates strings longer than 200 characters', () => {
       const longString = 'a'.repeat(250);
-      const pyStr = new Sk.builtin.str(longString);
-      const result = serializeValue(pyStr) as string;
+      const pyString = new Sk.builtin.str(longString);
+      const result = serializeValue(pyString) as string;
       expect(result.length).toBe(203); // 200 chars + '...'
       expect(result.endsWith('...')).toBe(true);
     });
@@ -106,10 +106,7 @@ describe('serializeValue', () => {
 
   describe('dicts', () => {
     it('serializes a simple dict', () => {
-      const pyDict = new Sk.builtin.dict([
-        new Sk.builtin.str('x'),
-        new Sk.builtin.int_(1),
-      ]);
+      const pyDict = new Sk.builtin.dict([new Sk.builtin.str('x'), new Sk.builtin.int_(1)]);
       expect(serializeValue(pyDict)).toStrictEqual({ x: 1 });
     });
   });
@@ -125,7 +122,7 @@ describe('serializeValue', () => {
     });
 
     it('returns null for undefined input (remapToJs returns null)', () => {
-      expect(serializeValue(undefined)).toBe(null);
+      expect(serializeValue()).toBe(null);
     });
   });
 });

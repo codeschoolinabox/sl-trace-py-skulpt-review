@@ -19,10 +19,12 @@ import astHelpers from './ast-helpers.js';
 type OperatorsConfig = TracerOptions['operators'];
 
 function instrumentOperators(ast: any, config: OperatorsConfig): void {
+  if (!Array.isArray(ast.body)) return;
   instrumentBody(ast.body, config);
 }
 
-function instrumentBody(body: any[], config: OperatorsConfig): void {
+function instrumentBody(body: any[] | null | undefined, config: OperatorsConfig): void {
+  if (!body) return;
   const newBody: any[] = [];
 
   for (const statement of body) {
@@ -41,8 +43,11 @@ function instrumentBody(body: any[], config: OperatorsConfig): void {
 }
 
 function collectOperatorTraces(
-  node: any, config: OperatorsConfig,
-  line: number, column: number, newBody: any[],
+  node: any,
+  config: OperatorsConfig,
+  line: number,
+  column: number,
+  newBody: any[],
 ): void {
   if (!node) return;
 
@@ -73,8 +78,11 @@ function collectOperatorTraces(
 }
 
 function recurseIntoExpression(
-  node: any, config: OperatorsConfig,
-  line: number, column: number, newBody: any[],
+  node: any,
+  config: OperatorsConfig,
+  line: number,
+  column: number,
+  newBody: any[],
 ): void {
   if (node instanceof Sk.astnodes.BinOp) {
     collectOperatorTraces(node.left, config, line, column, newBody);
@@ -96,26 +104,28 @@ function recurseIntoExpression(
   }
 }
 
-function extractExpression(statement: any): any {
-  if (statement instanceof Sk.astnodes.Assign) return statement.value;
-  if (statement instanceof Sk.astnodes.AugAssign) return statement.value;
-  if (statement instanceof Sk.astnodes.Expr) return statement.value;
-  if (statement instanceof Sk.astnodes.Return) return statement.value;
-  if (statement instanceof Sk.astnodes.If) return statement.test;
-  if (statement instanceof Sk.astnodes.While) return statement.test;
+function extractExpression(statement: any): unknown {
+  if (statement instanceof Sk.astnodes.Assign) return statement.value as unknown;
+  if (statement instanceof Sk.astnodes.AugAssign) return statement.value as unknown;
+  if (statement instanceof Sk.astnodes.Expr) return statement.value as unknown;
+  if (statement instanceof Sk.astnodes.Return) return statement.value as unknown;
+  if (statement instanceof Sk.astnodes.If) return statement.test as unknown;
+  if (statement instanceof Sk.astnodes.While) return statement.test as unknown;
   return null;
 }
 
 function makeOperatorTrace(op: string, line: number, column: number): any {
   return astHelpers.makeTraceCall(
-    'operator', 'evaluate',
+    'operator',
+    'evaluate',
     [
       astHelpers.makeString(op, line, column),
       astHelpers.makeString(op, line, column),
       astHelpers.makeNumber(line, line, column),
       astHelpers.makeNumber(column, line, column),
     ],
-    line, column,
+    line,
+    column,
   );
 }
 
@@ -168,35 +178,56 @@ function extractUnaryOp(op: any): string {
 }
 
 function recurseIntoBody(node: any, config: OperatorsConfig): void {
+  instrumentFunctionAndClassBodies(node, config);
+  instrumentIfBodies(node, config);
+  instrumentForAndWhileBodies(node, config);
+  instrumentTryBodies(node, config);
+  instrumentWithBodies(node, config);
+}
+
+function instrumentFunctionAndClassBodies(node: any, config: OperatorsConfig): void {
   if (node instanceof Sk.astnodes.FunctionDef || node instanceof Sk.astnodes.AsyncFunctionDef) {
     instrumentBody(node.body, config);
+    return;
   }
+
   if (node instanceof Sk.astnodes.ClassDef) {
     instrumentBody(node.body, config);
   }
-  if (node instanceof Sk.astnodes.If) {
-    instrumentBody(node.body, config);
-    if (node.orelse) instrumentBody(node.orelse, config);
-  }
+}
+
+function instrumentIfBodies(node: any, config: OperatorsConfig): void {
+  if (!(node instanceof Sk.astnodes.If)) return;
+  instrumentBody(node.body, config);
+  if (node.orelse) instrumentBody(node.orelse, config);
+}
+
+function instrumentForAndWhileBodies(node: any, config: OperatorsConfig): void {
   if (node instanceof Sk.astnodes.For || node instanceof Sk.astnodes.AsyncFor) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
+
   if (node instanceof Sk.astnodes.While) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
-  if (node instanceof Sk.astnodes.Try) {
-    instrumentBody(node.body, config);
-    for (const handler of node.handlers ?? []) {
-      instrumentBody(handler.body, config);
-    }
-    if (node.orelse) instrumentBody(node.orelse, config);
-    if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentTryBodies(node: any, config: OperatorsConfig): void {
+  if (!(node instanceof Sk.astnodes.Try)) return;
+
+  instrumentBody(node.body, config);
+  for (const handler of node.handlers ?? []) {
+    instrumentBody(handler.body, config);
   }
-  if (node instanceof Sk.astnodes.With) {
-    instrumentBody(node.body, config);
-  }
+  if (node.orelse) instrumentBody(node.orelse, config);
+  if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentWithBodies(node: any, config: OperatorsConfig): void {
+  if (!(node instanceof Sk.astnodes.With)) return;
+  instrumentBody(node.body, config);
 }
 
 function replaceBodyInPlace(body: any[], newBody: any[]): void {

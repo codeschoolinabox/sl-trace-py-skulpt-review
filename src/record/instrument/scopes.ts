@@ -16,25 +16,42 @@ type ScopesConfig = TracerOptions['scopes'];
 
 function instrumentScopes(ast: any, config: ScopesConfig): void {
   // Module scope
-  if (config.kind.module) {
+  if (config.kind.module && Array.isArray(ast.body)) {
     injectScopeEvents(ast.body, config, 'module', '<module>', 1, 0);
   }
 
-  instrumentBody(ast.body, config);
+  if (Array.isArray(ast.body)) {
+    instrumentBody(ast.body, config);
+  }
 }
 
-function instrumentBody(body: any[], config: ScopesConfig): void {
+function instrumentBody(body: any[] | null | undefined, config: ScopesConfig): void {
+  if (!body) return;
   for (const statement of body) {
     // Function scope
     if (isFunctionDefinition(statement) && config.kind.function) {
       const name = extractName(statement);
-      injectScopeEvents(statement.body, config, 'function', name, statement.lineno, statement.col_offset);
+      injectScopeEvents(
+        statement.body,
+        config,
+        'function',
+        name,
+        statement.lineno,
+        statement.col_offset,
+      );
     }
 
     // Class scope
     if (statement instanceof Sk.astnodes.ClassDef && config.kind.class) {
       const name = extractName(statement);
-      injectScopeEvents(statement.body, config, 'class', name, statement.lineno, statement.col_offset);
+      injectScopeEvents(
+        statement.body,
+        config,
+        'class',
+        name,
+        statement.lineno,
+        statement.col_offset,
+      );
     }
 
     // Recurse into nested bodies
@@ -43,10 +60,14 @@ function instrumentBody(body: any[], config: ScopesConfig): void {
 }
 
 function injectScopeEvents(
-  body: any[], config: ScopesConfig,
-  scopeType: string, scopeName: string,
-  line: number, column: number,
+  body: any[] | null | undefined,
+  config: ScopesConfig,
+  scopeType: string,
+  scopeName: string,
+  line: number,
+  column: number,
 ): void {
+  if (!body) return;
   if (config.events.enter) {
     body.unshift(makeScopeTraceCall('enter', scopeType, scopeName, line, column));
   }
@@ -57,60 +78,86 @@ function injectScopeEvents(
 }
 
 function makeScopeTraceCall(
-  event: string, scopeType: string, scopeName: string,
-  line: number, column: number,
+  event: string,
+  scopeType: string,
+  scopeName: string,
+  line: number,
+  column: number,
 ): any {
   return astHelpers.makeTraceCall(
-    'scope', event,
+    'scope',
+    event,
     [
       astHelpers.makeString(scopeType, line, column),
       astHelpers.makeString(scopeName, line, column),
       astHelpers.makeNumber(line, line, column),
       astHelpers.makeNumber(column, line, column),
     ],
-    line, column,
+    line,
+    column,
   );
 }
 
 function recurseIntoBody(node: any, config: ScopesConfig): void {
+  instrumentFunctionAndClassBodies(node, config);
+  instrumentIfBodies(node, config);
+  instrumentForAndWhileBodies(node, config);
+  instrumentTryBodies(node, config);
+  instrumentWithBodies(node, config);
+}
+
+function instrumentFunctionAndClassBodies(node: any, config: ScopesConfig): void {
   if (isFunctionDefinition(node)) {
     instrumentBody(node.body, config);
+    return;
   }
+
   if (node instanceof Sk.astnodes.ClassDef) {
     instrumentBody(node.body, config);
   }
-  if (node instanceof Sk.astnodes.If) {
-    instrumentBody(node.body, config);
-    if (node.orelse) instrumentBody(node.orelse, config);
-  }
+}
+
+function instrumentIfBodies(node: any, config: ScopesConfig): void {
+  if (!(node instanceof Sk.astnodes.If)) return;
+  instrumentBody(node.body, config);
+  if (node.orelse) instrumentBody(node.orelse, config);
+}
+
+function instrumentForAndWhileBodies(node: any, config: ScopesConfig): void {
   if (node instanceof Sk.astnodes.For || node instanceof Sk.astnodes.AsyncFor) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
+
   if (node instanceof Sk.astnodes.While) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
-  if (node instanceof Sk.astnodes.Try) {
-    instrumentBody(node.body, config);
-    for (const handler of node.handlers ?? []) {
-      instrumentBody(handler.body, config);
-    }
-    if (node.orelse) instrumentBody(node.orelse, config);
-    if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentTryBodies(node: any, config: ScopesConfig): void {
+  if (!(node instanceof Sk.astnodes.Try)) return;
+
+  instrumentBody(node.body, config);
+  for (const handler of node.handlers ?? []) {
+    instrumentBody(handler.body, config);
   }
-  if (node instanceof Sk.astnodes.With) {
-    instrumentBody(node.body, config);
-  }
+  if (node.orelse) instrumentBody(node.orelse, config);
+  if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentWithBodies(node: any, config: ScopesConfig): void {
+  if (!(node instanceof Sk.astnodes.With)) return;
+  instrumentBody(node.body, config);
 }
 
 function isFunctionDefinition(node: any): boolean {
-  return node instanceof Sk.astnodes.FunctionDef
-    || node instanceof Sk.astnodes.AsyncFunctionDef;
+  return node instanceof Sk.astnodes.FunctionDef || node instanceof Sk.astnodes.AsyncFunctionDef;
 }
 
 function extractName(node: any): string {
-  return node.name?.v ?? String(node.name);
+  // Sk.astnodes.FunctionDef.name.v is `any` in our Skulpt typing.
+  return String(node.name?.v ?? node.name);
 }
 
 export default instrumentScopes;

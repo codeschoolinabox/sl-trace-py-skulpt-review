@@ -5,8 +5,6 @@
  * Requires Skulpt loaded globally (Sk).
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any */
-
 import { createRequire } from 'node:module';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -20,7 +18,7 @@ beforeAll(() => {
   Sk.configure({ __future__: Sk.python3 });
 });
 
-function parseToAst(code: string): any {
+function parseToAst(code: string): SkulptAST {
   const cst = Sk.parse('<test>', code);
   return Sk.astFromParse(cst.cst, '<test>', cst.flags);
 }
@@ -304,9 +302,9 @@ describe('instrumentControlFlow', () => {
     it('instruments while inside function body', () => {
       const ast = parseToAst('def foo():\n    while True:\n        break\n');
       instrumentControlFlow(ast, allControlFlowConfig());
-      const funcBody = ast.body[0].body;
+      const functionBody = ast.body[0].body;
       // Function body should have traces for the while
-      expect(funcBody.length).toBeGreaterThan(1);
+      expect(functionBody.length).toBeGreaterThan(1);
     });
 
     it('instruments for loop inside if body', () => {

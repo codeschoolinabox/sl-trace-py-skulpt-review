@@ -1,3 +1,5 @@
+/* eslint-disable sonarjs/todo-tag */
+
 /**
  * @file Local types for verify-options.
  *

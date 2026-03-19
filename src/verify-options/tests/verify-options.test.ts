@@ -1,3 +1,5 @@
+/* eslint-disable sonarjs/todo-tag */
+
 /**
  * @file Tests for verifyOptions().
  *
@@ -7,8 +9,6 @@
  */
 
 import { describe, it } from 'vitest';
-
-import verifyOptions from '../index.js';
 
 describe('verifyOptions', () => {
   it.todo('does not throw for valid options');

@@ -5,8 +5,6 @@
  * Requires Skulpt loaded globally (Sk).
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any */
-
 import { createRequire } from 'node:module';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -20,12 +18,12 @@ beforeAll(() => {
   Sk.configure({ __future__: Sk.python3 });
 });
 
-function parseToAst(code: string): any {
+function parseToAst(code: string): SkulptAST {
   const cst = Sk.parse('<test>', code);
   return Sk.astFromParse(cst.cst, '<test>', cst.flags);
 }
 
-function allFunctionsConfig() {
+function _allFunctionsConfig() {
   return {
     kind: {
       function: true,
@@ -170,16 +168,16 @@ describe('instrumentFunctions', () => {
     it('injects a trace call before return statement', () => {
       const ast = parseToAst('def foo():\n    return 5\n');
       instrumentFunctions(ast, returnOnlyConfig());
-      const funcBody = ast.body[0].body;
+      const functionBody = ast.body[0].body;
       // Should have more than just the Return
-      expect(funcBody.length).toBeGreaterThan(1);
+      expect(functionBody.length).toBeGreaterThan(1);
     });
 
     it('handles return without value', () => {
       const ast = parseToAst('def foo():\n    return\n');
       instrumentFunctions(ast, returnOnlyConfig());
-      const funcBody = ast.body[0].body;
-      expect(funcBody.length).toBeGreaterThan(1);
+      const functionBody = ast.body[0].body;
+      expect(functionBody.length).toBeGreaterThan(1);
     });
 
     it('does not inject when return event is disabled', () => {
@@ -187,9 +185,9 @@ describe('instrumentFunctions', () => {
       const config = returnOnlyConfig();
       config.events.return = false;
       instrumentFunctions(ast, config);
-      const funcBody = ast.body[0].body;
+      const functionBody = ast.body[0].body;
       // Only the original Return statement
-      expect(funcBody).toHaveLength(1);
+      expect(functionBody).toHaveLength(1);
     });
   });
 

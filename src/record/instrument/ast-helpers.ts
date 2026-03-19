@@ -23,7 +23,7 @@ function makeName(id: string, context: any, line: number, column: number): any {
 
 function makeCall(
   functionName: string,
-  callArguments: readonly any[],
+  callArguments: readonly unknown[],
   line: number,
   column: number,
 ): any {
@@ -43,18 +43,14 @@ function makeExpressionStatement(value: any, line: number, column: number): any 
 function makeTraceCall(
   category: string,
   event: string,
-  extraArguments: readonly any[],
+  extraArguments: readonly unknown[],
   line: number,
   column: number,
 ): any {
   return makeExpressionStatement(
     makeCall(
       '__t__',
-      [
-        makeString(category, line, column),
-        makeString(event, line, column),
-        ...extraArguments,
-      ],
+      [makeString(category, line, column), makeString(event, line, column), ...extraArguments],
       line,
       column,
     ),
@@ -63,12 +59,7 @@ function makeTraceCall(
   );
 }
 
-function makeReadWrap(
-  variableName: string,
-  nameNode: any,
-  line: number,
-  column: number,
-): any {
+function makeReadWrap(variableName: string, nameNode: any, line: number, column: number): any {
   return makeCall(
     '__r__',
     [

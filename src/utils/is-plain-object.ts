@@ -29,7 +29,7 @@ function isPlainObject(thing: unknown): thing is Record<string, unknown> {
   if (thing === null) return false;
   if (Array.isArray(thing)) return false;
 
-  const proto = Object.getPrototypeOf(thing);
+  const proto = Object.getPrototypeOf(thing) as object | null;
   return proto === Object.prototype;
 }
 

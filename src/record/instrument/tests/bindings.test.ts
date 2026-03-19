@@ -5,8 +5,6 @@
  * Requires Skulpt loaded globally (Sk).
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any */
-
 import { createRequire } from 'node:module';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -20,7 +18,7 @@ beforeAll(() => {
   Sk.configure({ __future__: Sk.python3 });
 });
 
-function parseToAst(code: string): any {
+function parseToAst(code: string): SkulptAST {
   const cst = Sk.parse('<test>', code);
   return Sk.astFromParse(cst.cst, '<test>', cst.flags);
 }
@@ -165,9 +163,7 @@ describe('instrumentBindings', () => {
       instrumentBindings(ast, readOnlyConfig());
       // The second Assign (y = x) should have its value wrapped
       // Find the Assign for y = x
-      const assignStatements = ast.body.filter(
-        (node: any) => node instanceof Sk.astnodes.Assign,
-      );
+      const assignStatements = ast.body.filter((node: any) => node instanceof Sk.astnodes.Assign);
       const yAssign = assignStatements[1];
       // value should now be a Call to __r__ instead of plain Name
       expect(yAssign.value).toBeInstanceOf(Sk.astnodes.Call);
@@ -180,9 +176,7 @@ describe('instrumentBindings', () => {
       const ast = parseToAst('x = __t__\n');
       instrumentBindings(ast, readOnlyConfig());
       // Find the Assign
-      const assign = ast.body.find(
-        (node: any) => node instanceof Sk.astnodes.Assign,
-      );
+      const assign = ast.body.find((node: any) => node instanceof Sk.astnodes.Assign);
       // value should still be a Name, not wrapped
       expect(assign.value).toBeInstanceOf(Sk.astnodes.Name);
     });
@@ -192,9 +186,7 @@ describe('instrumentBindings', () => {
       const config = readOnlyConfig();
       config.events.read = false;
       instrumentBindings(ast, config);
-      const assign = ast.body.find(
-        (node: any) => node instanceof Sk.astnodes.Assign,
-      );
+      const assign = ast.body.find((node: any) => node instanceof Sk.astnodes.Assign);
       // value should remain a Name, not a Call
       expect(assign.value).toBeInstanceOf(Sk.astnodes.Name);
     });
@@ -232,9 +224,9 @@ describe('instrumentBindings', () => {
     it('instruments inside function definitions', () => {
       const ast = parseToAst('def foo():\n    x = 5\n');
       instrumentBindings(ast, assignOnlyConfig());
-      const funcDef = ast.body[0];
+      const functionDefine = ast.body[0];
       // Function body should have Assign + injected trace
-      expect(funcDef.body.length).toBeGreaterThan(1);
+      expect(functionDefine.body.length).toBeGreaterThan(1);
     });
 
     it('instruments inside if blocks', () => {
@@ -282,8 +274,8 @@ describe('instrumentBindings', () => {
     it('instruments inside class definitions', () => {
       const ast = parseToAst('class Foo:\n    x = 5\n');
       instrumentBindings(ast, assignOnlyConfig());
-      const classDef = ast.body[0];
-      expect(classDef.body.length).toBeGreaterThan(1);
+      const classDefine = ast.body[0];
+      expect(classDefine.body.length).toBeGreaterThan(1);
     });
   });
 

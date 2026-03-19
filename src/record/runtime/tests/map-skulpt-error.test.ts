@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
-
 import { LimitExceededError, ParseError, RuntimeError } from '@study-lenses/tracing';
+import { describe, expect, it } from 'vitest';
 
 import mapSkulptError from '../map-skulpt-error.js';
 
@@ -135,7 +134,7 @@ describe('mapSkulptError', () => {
     });
 
     it('wraps undefined in RuntimeError', () => {
-      const result = mapSkulptError(undefined);
+      const result = mapSkulptError();
       expect(result).toBeInstanceOf(RuntimeError);
     });
   });

@@ -4,8 +4,6 @@
  * Requires Skulpt loaded globally (Sk).
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any */
-
 import { createRequire } from 'node:module';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -19,7 +17,7 @@ beforeAll(() => {
   Sk.configure({ __future__: Sk.python3 });
 });
 
-function parseToAst(code: string): any {
+function parseToAst(code: string): SkulptAST {
   const cst = Sk.parse('<test>', code);
   return Sk.astFromParse(cst.cst, '<test>', cst.flags);
 }
@@ -96,8 +94,8 @@ describe('instrumentOperators', () => {
     it('instruments operators inside function', () => {
       const ast = parseToAst('def foo():\n    x = 1 + 2\n');
       instrumentOperators(ast, allOperatorsConfig());
-      const funcBody = ast.body[0].body;
-      expect(funcBody.length).toBeGreaterThan(1);
+      const functionBody = ast.body[0].body;
+      expect(functionBody.length).toBeGreaterThan(1);
     });
   });
 });

@@ -4,8 +4,6 @@
  * Requires Skulpt loaded globally (Sk).
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any */
-
 import { createRequire } from 'node:module';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -19,7 +17,7 @@ beforeAll(() => {
   Sk.configure({ __future__: Sk.python3 });
 });
 
-function parseToAst(code: string): any {
+function parseToAst(code: string): SkulptAST {
   const cst = Sk.parse('<test>', code);
   return Sk.astFromParse(cst.cst, '<test>', cst.flags);
 }
@@ -43,7 +41,7 @@ describe('instrumentScopes', () => {
     it('injects exit trace at module body end', () => {
       const ast = parseToAst('x = 5\n');
       instrumentScopes(ast, allScopesConfig());
-      const lastNode = ast.body[ast.body.length - 1];
+      const lastNode = ast.body.at(-1);
       expect(lastNode).toBeInstanceOf(Sk.astnodes.Expr);
       expect(lastNode.value.func.id.v).toBe('__t__');
     });
@@ -62,15 +60,15 @@ describe('instrumentScopes', () => {
     it('injects enter trace at function body start', () => {
       const ast = parseToAst('def foo():\n    pass\n');
       instrumentScopes(ast, allScopesConfig());
-      const funcBody = ast.body.find((n: any) => n instanceof Sk.astnodes.FunctionDef).body;
-      expect(funcBody.length).toBeGreaterThan(1);
+      const functionBody = ast.body.find((n: any) => n instanceof Sk.astnodes.FunctionDef).body;
+      expect(functionBody.length).toBeGreaterThan(1);
     });
 
     it('injects exit trace at function body end', () => {
       const ast = parseToAst('def foo():\n    pass\n');
       instrumentScopes(ast, allScopesConfig());
-      const funcBody = ast.body.find((n: any) => n instanceof Sk.astnodes.FunctionDef).body;
-      const lastNode = funcBody[funcBody.length - 1];
+      const functionBody = ast.body.find((n: any) => n instanceof Sk.astnodes.FunctionDef).body;
+      const lastNode = functionBody.at(-1);
       expect(lastNode).toBeInstanceOf(Sk.astnodes.Expr);
       expect(lastNode.value.func.id.v).toBe('__t__');
     });
@@ -81,8 +79,8 @@ describe('instrumentScopes', () => {
       config.kind.function = false;
       config.kind.module = false;
       instrumentScopes(ast, config);
-      const funcBody = ast.body[0].body;
-      expect(funcBody).toHaveLength(1);
+      const functionBody = ast.body[0].body;
+      expect(functionBody).toHaveLength(1);
     });
   });
 

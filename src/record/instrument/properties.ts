@@ -16,10 +16,12 @@ import astHelpers from './ast-helpers.js';
 type PropertiesConfig = TracerOptions['properties'];
 
 function instrumentProperties(ast: any, config: PropertiesConfig): void {
+  if (!Array.isArray(ast.body)) return;
   instrumentBody(ast.body, config);
 }
 
-function instrumentBody(body: any[], config: PropertiesConfig): void {
+function instrumentBody(body: any[] | null | undefined, config: PropertiesConfig): void {
+  if (!body) return;
   const newBody: any[] = [];
 
   for (const statement of body) {
@@ -81,56 +83,80 @@ function collectAttributeAccesses(node: any): string[] {
 }
 
 function extractAttributeName(attributeNode: any): string {
-  const objectName = attributeNode.value instanceof Sk.astnodes.Name
-    ? (attributeNode.value.id?.v ?? String(attributeNode.value.id))
-    : '<expr>';
-  const attribute = attributeNode.attr?.v ?? String(attributeNode.attr);
+  const objectName =
+    attributeNode.value instanceof Sk.astnodes.Name
+      ? String(attributeNode.value.id?.v ?? attributeNode.value.id)
+      : '<expr>';
+  const attribute = String(attributeNode.attr?.v ?? attributeNode.attr);
   return `${objectName}.${attribute}`;
 }
 
 function makePropertyTrace(event: string, attributeName: string, statement: any): any {
   return astHelpers.makeTraceCall(
-    'property', event,
+    'property',
+    event,
     [
       astHelpers.makeString(attributeName, statement.lineno, statement.col_offset),
       astHelpers.makeString(attributeName, statement.lineno, statement.col_offset),
       astHelpers.makeNumber(statement.lineno, statement.lineno, statement.col_offset),
       astHelpers.makeNumber(statement.col_offset, statement.lineno, statement.col_offset),
     ],
-    statement.lineno, statement.col_offset,
+    statement.lineno,
+    statement.col_offset,
   );
 }
 
 function recurseIntoBody(node: any, config: PropertiesConfig): void {
+  instrumentFunctionAndClassBodies(node, config);
+  instrumentIfBodies(node, config);
+  instrumentForAndWhileBodies(node, config);
+  instrumentTryBodies(node, config);
+  instrumentWithBodies(node, config);
+}
+
+function instrumentFunctionAndClassBodies(node: any, config: PropertiesConfig): void {
   if (node instanceof Sk.astnodes.FunctionDef || node instanceof Sk.astnodes.AsyncFunctionDef) {
     instrumentBody(node.body, config);
+    return;
   }
+
   if (node instanceof Sk.astnodes.ClassDef) {
     instrumentBody(node.body, config);
   }
-  if (node instanceof Sk.astnodes.If) {
-    instrumentBody(node.body, config);
-    if (node.orelse) instrumentBody(node.orelse, config);
-  }
+}
+
+function instrumentIfBodies(node: any, config: PropertiesConfig): void {
+  if (!(node instanceof Sk.astnodes.If)) return;
+  instrumentBody(node.body, config);
+  if (node.orelse) instrumentBody(node.orelse, config);
+}
+
+function instrumentForAndWhileBodies(node: any, config: PropertiesConfig): void {
   if (node instanceof Sk.astnodes.For || node instanceof Sk.astnodes.AsyncFor) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
+
   if (node instanceof Sk.astnodes.While) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
-  if (node instanceof Sk.astnodes.Try) {
-    instrumentBody(node.body, config);
-    for (const handler of node.handlers ?? []) {
-      instrumentBody(handler.body, config);
-    }
-    if (node.orelse) instrumentBody(node.orelse, config);
-    if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentTryBodies(node: any, config: PropertiesConfig): void {
+  if (!(node instanceof Sk.astnodes.Try)) return;
+
+  instrumentBody(node.body, config);
+  for (const handler of node.handlers ?? []) {
+    instrumentBody(handler.body, config);
   }
-  if (node instanceof Sk.astnodes.With) {
-    instrumentBody(node.body, config);
-  }
+  if (node.orelse) instrumentBody(node.orelse, config);
+  if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentWithBodies(node: any, config: PropertiesConfig): void {
+  if (!(node instanceof Sk.astnodes.With)) return;
+  instrumentBody(node.body, config);
 }
 
 function replaceBodyInPlace(body: any[], newBody: any[]): void {

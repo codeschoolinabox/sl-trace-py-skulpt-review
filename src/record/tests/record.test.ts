@@ -7,16 +7,13 @@
  * Requires Skulpt loaded globally (Sk).
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment */
-
 import { createRequire } from 'node:module';
 
 import { LimitExceededError, ParseError, RuntimeError } from '@study-lenses/tracing';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import type { TracerOptions } from '../types.js';
-
 import record from '../index.js';
+import type { TracerOptions } from '../types.js';
 
 const require = createRequire(import.meta.url);
 
@@ -185,8 +182,8 @@ describe('record', () => {
         meta: makeMeta(),
         options: makeBindingsOnlyOptions(),
       });
-      for (let index = 0; index < steps.length; index++) {
-        expect(steps[index]).toHaveProperty('step', index + 1);
+      for (const [index, step] of steps.entries()) {
+        expect(step).toHaveProperty('step', index + 1);
       }
     });
 
@@ -323,12 +320,12 @@ describe('record', () => {
 
   describe('Skulpt cleanup', () => {
     it('restores Sk.astFromParse after execution', async () => {
-      const originalFn = (Sk as any).astFromParse;
+      const originalFunction = (Sk as any).astFromParse;
       await record('x = 5\n', {
         meta: makeMeta(),
         options: makeBindingsOnlyOptions(),
       });
-      expect((Sk as any).astFromParse).toBe(originalFn);
+      expect((Sk as any).astFromParse).toBe(originalFunction);
     });
 
     it('removes __t__ builtin after execution', async () => {
@@ -348,7 +345,7 @@ describe('record', () => {
     });
 
     it('cleans up even when execution throws', async () => {
-      const originalFn = (Sk as any).astFromParse;
+      const originalFunction = (Sk as any).astFromParse;
       try {
         await record('x = 1 / 0\n', {
           meta: makeMeta(),
@@ -357,7 +354,7 @@ describe('record', () => {
       } catch {
         // expected
       }
-      expect((Sk as any).astFromParse).toBe(originalFn);
+      expect((Sk as any).astFromParse).toBe(originalFunction);
       expect((Sk as any).builtins['__t__']).toBeUndefined();
       expect((Sk as any).builtins['__r__']).toBeUndefined();
     });
@@ -456,9 +453,9 @@ describe('record — function tracing', () => {
         meta: makeMeta(),
         options: makeFunctionsOnlyOptions(),
       });
-      const defStep = steps.find((s: any) => s.event === 'definition');
-      expect(defStep).toBeDefined();
-      expect((defStep as any).category).toBe('function');
+      const defineStep = steps.find((s: any) => s.event === 'definition');
+      expect(defineStep).toBeDefined();
+      expect((defineStep as any).category).toBe('function');
     });
 
     it('captures function name in detail', async () => {
@@ -466,8 +463,8 @@ describe('record — function tracing', () => {
         meta: makeMeta(),
         options: makeFunctionsOnlyOptions(),
       });
-      const defStep = steps.find((s: any) => s.event === 'definition');
-      expect((defStep as any).detail.name).toBe('foo');
+      const defineStep = steps.find((s: any) => s.event === 'definition');
+      expect((defineStep as any).detail.name).toBe('foo');
     });
   });
 

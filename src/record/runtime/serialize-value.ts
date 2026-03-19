@@ -29,21 +29,15 @@ function sanitize(value: unknown, depth: number): JSONValue {
     return Number.isFinite(value) ? value : String(value);
   }
   if (typeof value === 'string') {
-    return value.length > MAX_STRING_LENGTH
-      ? `${value.slice(0, MAX_STRING_LENGTH)}...`
-      : value;
+    return value.length > MAX_STRING_LENGTH ? `${value.slice(0, MAX_STRING_LENGTH)}...` : value;
   }
   if (Array.isArray(value)) {
     return value.map((item) => sanitize(item, depth + 1));
   }
   if (typeof value === 'object') {
-    const result: Record<string, JSONValue> = {};
-    for (const [key, nested] of Object.entries(
-      value as Record<string, unknown>,
-    )) {
-      result[key] = sanitize(nested, depth + 1);
-    }
-    return result;
+    const entries = Object.entries(value as Record<string, unknown>);
+    const pairs = entries.map(([key, nested]) => [key, sanitize(nested, depth + 1)]);
+    return Object.fromEntries(pairs) as Record<string, JSONValue>;
   }
   return String(value as string);
 }

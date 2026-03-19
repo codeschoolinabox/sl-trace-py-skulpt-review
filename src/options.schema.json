@@ -37,6 +37,24 @@
           "default": []
         }
       },
+      "default": {
+        "kind": {
+          "assignment": true,
+          "augmented": true,
+          "annotation": false,
+          "unpacking": true,
+          "global": false,
+          "nonlocal": false,
+          "walrus": false
+        },
+        "events": {
+          "create": true,
+          "assign": true,
+          "read": true,
+          "delete": false
+        },
+        "filter": []
+      },
       "additionalProperties": false
     },
     "functions": {
@@ -76,6 +94,29 @@
           "default": []
         }
       },
+      "default": {
+        "kind": {
+          "function": true,
+          "lambda": false,
+          "method": false,
+          "classmethod": false,
+          "staticmethod": false,
+          "builtin": false,
+          "generator": false,
+          "asyncFunction": false,
+          "asyncGenerator": false
+        },
+        "events": {
+          "definition": true,
+          "call": true,
+          "arguments": true,
+          "return": true,
+          "yield": false,
+          "yieldFrom": false,
+          "await": false
+        },
+        "filter": []
+      },
       "additionalProperties": false
     },
     "controlFlow": {
@@ -106,6 +147,24 @@
           "additionalProperties": false
         }
       },
+      "default": {
+        "kind": {
+          "conditional": true,
+          "whileLoop": true,
+          "forLoop": true,
+          "comprehension": false,
+          "match": false,
+          "assert": false,
+          "pass": false,
+          "withStatement": false
+        },
+        "events": {
+          "test": true,
+          "branch": true,
+          "iteration": true,
+          "jump": true
+        }
+      },
       "additionalProperties": false
     },
     "scopes": {
@@ -130,6 +189,18 @@
           "additionalProperties": false
         }
       },
+      "default": {
+        "kind": {
+          "module": true,
+          "function": true,
+          "class": false,
+          "comprehension": false
+        },
+        "events": {
+          "enter": true,
+          "exit": true
+        }
+      },
       "additionalProperties": false
     },
     "errorHandling": {
@@ -140,6 +211,13 @@
         "except": { "type": "boolean", "default": true },
         "finally": { "type": "boolean", "default": true },
         "callstack": { "type": "boolean", "default": false }
+      },
+      "default": {
+        "raise": true,
+        "try": true,
+        "except": true,
+        "finally": true,
+        "callstack": false
       },
       "additionalProperties": false
     },
@@ -152,6 +230,13 @@
         "decorator": { "type": "boolean", "default": false },
         "methodResolution": { "type": "boolean", "default": false }
       },
+      "default": {
+        "definition": false,
+        "inheritance": false,
+        "instantiation": false,
+        "decorator": false,
+        "methodResolution": false
+      },
       "additionalProperties": false
     },
     "operators": {
@@ -162,6 +247,13 @@
         "logical": { "type": "boolean", "default": false },
         "bitwise": { "type": "boolean", "default": false },
         "unary": { "type": "boolean", "default": false }
+      },
+      "default": {
+        "arithmetic": false,
+        "comparison": false,
+        "logical": false,
+        "bitwise": false,
+        "unary": false
       },
       "additionalProperties": false
     },
@@ -174,6 +266,13 @@
         "indexing": { "type": "boolean", "default": false },
         "mutation": { "type": "boolean", "default": false }
       },
+      "default": {
+        "literals": false,
+        "comprehensions": false,
+        "slicing": false,
+        "indexing": false,
+        "mutation": false
+      },
       "additionalProperties": false
     },
     "properties": {
@@ -184,6 +283,12 @@
         "delete": { "type": "boolean", "default": false },
         "descriptors": { "type": "boolean", "default": false }
       },
+      "default": {
+        "access": false,
+        "assign": false,
+        "delete": false,
+        "descriptors": false
+      },
       "additionalProperties": false
     },
     "imports": {
@@ -193,6 +298,11 @@
         "fromImport": { "type": "boolean", "default": false },
         "importAs": { "type": "boolean", "default": false }
       },
+      "default": {
+        "import": false,
+        "fromImport": false,
+        "importAs": false
+      },
       "additionalProperties": false
     },
     "expressions": {
@@ -201,6 +311,11 @@
         "ternary": { "type": "boolean", "default": false },
         "fstring": { "type": "boolean", "default": false },
         "stringOps": { "type": "boolean", "default": false }
+      },
+      "default": {
+        "ternary": false,
+        "fstring": false,
+        "stringOps": false
       },
       "additionalProperties": false
     }

@@ -29,14 +29,16 @@ function instrumentBody(body: any[], config: ImportsConfig): void {
       const moduleName = extractAliasNames(statement);
       newBody.push(
         astHelpers.makeTraceCall(
-          'import', 'import',
+          'import',
+          'import',
           [
             astHelpers.makeString(moduleName, statement.lineno, statement.col_offset),
             astHelpers.makeString(moduleName, statement.lineno, statement.col_offset),
             astHelpers.makeNumber(statement.lineno, statement.lineno, statement.col_offset),
             astHelpers.makeNumber(statement.col_offset, statement.lineno, statement.col_offset),
           ],
-          statement.lineno, statement.col_offset,
+          statement.lineno,
+          statement.col_offset,
         ),
       );
     }
@@ -46,14 +48,16 @@ function instrumentBody(body: any[], config: ImportsConfig): void {
       const names = extractAliasNames(statement);
       newBody.push(
         astHelpers.makeTraceCall(
-          'import', 'import',
+          'import',
+          'import',
           [
             astHelpers.makeString(moduleName, statement.lineno, statement.col_offset),
             astHelpers.makeString(names, statement.lineno, statement.col_offset),
             astHelpers.makeNumber(statement.lineno, statement.lineno, statement.col_offset),
             astHelpers.makeNumber(statement.col_offset, statement.lineno, statement.col_offset),
           ],
-          statement.lineno, statement.col_offset,
+          statement.lineno,
+          statement.col_offset,
         ),
       );
     }
@@ -63,46 +67,67 @@ function instrumentBody(body: any[], config: ImportsConfig): void {
 }
 
 function extractAliasNames(importNode: any): string {
-  if (!importNode.names || importNode.names.length === 0) return '';
-  return importNode.names
-    .map((alias: any) => alias.name?.v ?? String(alias.name ?? ''))
-    .join(',');
+  if (!importNode.names) return '';
+  const names = importNode.names as unknown[];
+  if (names.length === 0) return '';
+
+  return names.map((alias: any) => String(alias.name?.v ?? alias.name ?? '')).join(',');
 }
 
 function extractFromImportModule(importNode: any): string {
-  return importNode.module?.v ?? String(importNode.module ?? '');
+  return String(importNode.module?.v ?? importNode.module ?? '');
 }
 
 function recurseIntoBody(node: any, config: ImportsConfig): void {
+  instrumentFunctionAndClassBodies(node, config);
+  instrumentIfBodies(node, config);
+  instrumentForAndWhileBodies(node, config);
+  instrumentTryBodies(node, config);
+  instrumentWithBodies(node, config);
+}
+
+function instrumentFunctionAndClassBodies(node: any, config: ImportsConfig): void {
   if (node instanceof Sk.astnodes.FunctionDef || node instanceof Sk.astnodes.AsyncFunctionDef) {
     instrumentBody(node.body, config);
+    return;
   }
+
   if (node instanceof Sk.astnodes.ClassDef) {
     instrumentBody(node.body, config);
   }
-  if (node instanceof Sk.astnodes.If) {
-    instrumentBody(node.body, config);
-    if (node.orelse) instrumentBody(node.orelse, config);
-  }
+}
+
+function instrumentIfBodies(node: any, config: ImportsConfig): void {
+  if (!(node instanceof Sk.astnodes.If)) return;
+  instrumentBody(node.body, config);
+  if (node.orelse) instrumentBody(node.orelse, config);
+}
+
+function instrumentForAndWhileBodies(node: any, config: ImportsConfig): void {
   if (node instanceof Sk.astnodes.For || node instanceof Sk.astnodes.AsyncFor) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
+
   if (node instanceof Sk.astnodes.While) {
     instrumentBody(node.body, config);
     if (node.orelse) instrumentBody(node.orelse, config);
   }
-  if (node instanceof Sk.astnodes.Try) {
-    instrumentBody(node.body, config);
-    for (const handler of node.handlers ?? []) {
-      instrumentBody(handler.body, config);
-    }
-    if (node.orelse) instrumentBody(node.orelse, config);
-    if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentTryBodies(node: any, config: ImportsConfig): void {
+  if (!(node instanceof Sk.astnodes.Try)) return;
+  instrumentBody(node.body, config);
+  for (const handler of node.handlers ?? []) {
+    instrumentBody(handler.body, config);
   }
-  if (node instanceof Sk.astnodes.With) {
-    instrumentBody(node.body, config);
-  }
+  if (node.orelse) instrumentBody(node.orelse, config);
+  if (node.finalbody) instrumentBody(node.finalbody, config);
+}
+
+function instrumentWithBodies(node: any, config: ImportsConfig): void {
+  if (!(node instanceof Sk.astnodes.With)) return;
+  instrumentBody(node.body, config);
 }
 
 function replaceBodyInPlace(body: any[], newBody: any[]): void {

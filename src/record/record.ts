@@ -11,7 +11,7 @@
  * Throws ParseError | RuntimeError | LimitExceededError on failure.
  */
 
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/unbound-method */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/unbound-method */
 
 import type { MetaConfig } from '@study-lenses/tracing';
 
@@ -30,10 +30,11 @@ async function record(
 
   // 1. Configure Skulpt
   Sk.configure({
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    output() { /* discard stdout */ },
+    output() {
+      /* discard stdout */
+    },
     __future__: Sk.python3,
-    execLimit: meta.max.time ?? undefined,
+    ...(meta.max.time == null ? {} : { execLimit: meta.max.time }),
   });
 
   // 2. Create trace collector and install builtins
@@ -42,9 +43,15 @@ async function record(
 
   // 3. Monkey-patch Sk.astFromParse to inject instrumentation
   const originalAstFromParse = Sk.astFromParse;
-  // eslint-disable-next-line func-names -- must be function expression to assign to Sk
-  Sk.astFromParse = function(this: void, cst: unknown, filename: string, flags?: number) {
-    const ast = originalAstFromParse(cst, filename, flags);
+  // eslint-disable-next-line functional/immutable-data
+  Sk.astFromParse = function astFromParse(
+    this: unknown,
+    cst: unknown,
+    filename: string,
+    flags?: number,
+  ) {
+    // Skulpt relies on `this` when building AST nodes; preserve it by calling with `Sk`.
+    const ast = originalAstFromParse.call(Sk, cst, filename, flags);
     instrumentAst(ast, options);
     return ast;
   };
@@ -52,13 +59,17 @@ async function record(
   try {
     // 4. Execute — Sk.compile is called internally by importMainWithBody
     //    which will use our patched astFromParse
-    await Sk.misceval.asyncToPromise(() =>
-      Sk.importMainWithBody('<trace>', false, code, true),
+    await Sk.misceval.asyncToPromise(
+      // eslint-disable-next-line arrow-body-style -- must be a block to avoid returning `any`
+      () => {
+        Sk.importMainWithBody('<trace>', false, code, true);
+      },
     );
   } catch (error: unknown) {
     throw mapSkulptError(error);
   } finally {
     // 5. Always restore and uninstall
+    // eslint-disable-next-line functional/immutable-data
     Sk.astFromParse = originalAstFromParse;
     collector.uninstall();
   }

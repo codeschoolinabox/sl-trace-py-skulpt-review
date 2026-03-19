@@ -1,3 +1,5 @@
+/* eslint-disable sonarjs/todo-tag */
+
 /**
  * @file Semantic validation for tracer options.
  *
